@@ -1,11 +1,16 @@
 name: test
 
-# Build, unit tests and code-style check for every pull request and push to main.
-
+# Build, unit tests and code-style check for every pull request and push to main,
+# skipped when only Markdown, the docs/ site or the license change.
 on:
   pull_request:
+    paths-ignore: &docs-only
+      - "**/*.md"
+      - docs/**
+      - LICENSE
   push:
     branches: [main]
+    paths-ignore: *docs-only
 
 concurrency:
   group: test-${{ github.ref }}
@@ -18,9 +23,9 @@ jobs:
   test:
     # Xcode 26 is needed for the Icon Composer app icon (AppIcon.icon).
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Show Xcode version
         run: xcodebuild -version
@@ -29,9 +34,10 @@ jobs:
         run: swift format lint --strict -r src/TimeMate src/TimeMateTests
 
       - name: Build and test
+        # `test` builds the app and the test bundle; a separate `build` only repeats it.
         # Signed ad hoc: CI has no Apple Development certificate.
         run: >
-          xcodebuild build test
+          xcodebuild test
           -project src/TimeMate.xcodeproj
           -scheme TimeMate
           -configuration Debug
