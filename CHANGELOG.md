@@ -4,6 +4,11 @@ All notable changes to TimeMate are documented here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+### Fixed
+
+- With Increase Contrast on, the running timer icon in the menu bar stays crisp and readable, no coloured pill.
+- Your goal streak no longer gains or loses a day when you travel to another time zone.
+
 ## [3.10] - 2026-11-02
 
 ### Fixed

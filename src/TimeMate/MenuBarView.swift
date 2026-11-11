@@ -37,6 +37,26 @@ enum MenuBarLayout {
     return activeColor
   }
 
+  /// The fill behind the icon: the session colour while running, none otherwise.
+  /// With Increase Contrast there is no fill: the icon is drawn in one colour,
+  /// like a template image, because white on a coloured pill loses contrast.
+  static func pillFill(
+    state: PomodoroState, sessionType: SessionType, increaseContrast: Bool
+  ) -> Color? {
+    guard state == .active, !increaseContrast else { return nil }
+    return accentColor(state: state, sessionType: sessionType)
+  }
+
+  /// With Increase Contrast a running session keeps its pill as an outline in
+  /// the menu bar's text colour, so running still looks different from paused.
+  static func pillOutline(state: PomodoroState, increaseContrast: Bool) -> Color? {
+    state == .active && increaseContrast ? Color(nsColor: .headerTextColor) : nil
+  }
+
+  static func iconColor(state: PomodoroState, increaseContrast: Bool) -> Color {
+    state == .active && !increaseContrast ? .white : Color(nsColor: .headerTextColor)
+  }
+
   /// The time text sits outside the accent pill (which only backs the icon), so it
   /// follows the menu bar's own text colour in every state.
   static func foregroundColor(state: PomodoroState) -> Color {
@@ -63,30 +83,25 @@ struct MenuBarView: View {
     MenuBarLayout.width(style: style)
   }
 
-  private var iconName: String {
-    MenuBarLayout.iconName(state: model.state, sessionType: model.currentSessionType)
-  }
-
-  private var accentColor: Color {
-    MenuBarLayout.accentColor(state: model.state, sessionType: model.currentSessionType)
-  }
+  @Environment(\.colorSchemeContrast) private var contrast
 
   private var foregroundColor: Color {
     MenuBarLayout.foregroundColor(state: model.state)
+  }
+
+  /// The environment follows the system setting live; the workspace flag covers a
+  /// menu bar appearance that doesn't carry it.
+  private var increaseContrast: Bool {
+    contrast == .increased || NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
   }
 
   var body: some View {
     // The status item button carries the VoiceOver label (time included), so
     // its drawing stays out of the accessibility tree.
     HStack(spacing: 4) {
-      Image(systemName: iconName)
-        .font(.system(size: NSFont.systemFontSize + 2))
-        .padding(.horizontal, 4)
-        .background(
-          RoundedRectangle(cornerRadius: 4)
-            .fill(model.state == .active ? accentColor : .clear)
-        )
-        .foregroundColor(model.state == .active ? .white : Color(nsColor: .headerTextColor))
+      MenuBarIcon(
+        state: model.state, sessionType: model.currentSessionType,
+        increaseContrast: increaseContrast)
 
       if style.showsTime {
         Text(style.text(seconds: model.timeRemaining))
@@ -99,5 +114,32 @@ struct MenuBarView: View {
       alignment: .center
     )
     .accessibilityHidden(true)
+  }
+}
+
+/// The state icon of the menu bar item, with its pill while a session runs.
+struct MenuBarIcon: View {
+  let state: PomodoroState
+  let sessionType: SessionType
+  let increaseContrast: Bool
+
+  var body: some View {
+    Image(systemName: MenuBarLayout.iconName(state: state, sessionType: sessionType))
+      .font(.system(size: NSFont.systemFontSize + 2))
+      .padding(.horizontal, 4)
+      .background(
+        RoundedRectangle(cornerRadius: 4)
+          .fill(
+            MenuBarLayout.pillFill(
+              state: state, sessionType: sessionType, increaseContrast: increaseContrast)
+              ?? .clear)
+      )
+      .overlay(
+        RoundedRectangle(cornerRadius: 4)
+          .strokeBorder(
+            MenuBarLayout.pillOutline(state: state, increaseContrast: increaseContrast)
+              ?? .clear, lineWidth: 1)
+      )
+      .foregroundColor(MenuBarLayout.iconColor(state: state, increaseContrast: increaseContrast))
   }
 }

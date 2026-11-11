@@ -730,7 +730,8 @@ final class SessionStatisticsTests: XCTestCase {
   }
 
   func testCarryStreakIsZeroOutsideTheGoalRange() {
-    let carry = GoalStreakCarry(throughDay: Date(), streaks: [5, 3])
+    let carry = GoalStreakCarry(
+      throughDay: CalendarDay(year: 2026, month: 1, day: 1), streaks: [5, 3])
     XCTAssertEqual(carry.streak(goal: 1), 5)
     XCTAssertEqual(carry.streak(goal: 2), 3)
     XCTAssertEqual(carry.streak(goal: 3), 0)

@@ -470,7 +470,117 @@ final class SessionHistoryTests: XCTestCase {
     XCTAssertEqual(makeHistory().goalStreak(goal: 1), 0)
   }
 
+  func testCarryFileSavesTheDayAsACalendarDate() throws {
+    try writeOldFile(days: 100)
+    makeHistory().recordCompletedSession(.focus, duration: 1500, end: currentTime)
+    let json = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: Data(contentsOf: carryURL)) as? [String: Any])
+    // The cutoff of 2026-03-10 is 90 days back.
+    XCTAssertEqual(json["throughDay"] as? String, "2025-12-10")
+    XCTAssertEqual((json["streaks"] as? [Int])?.count, DailyGoal.range.count)
+  }
+
+  /// Older versions saved the start of the day as a moment.
+  func testCarryFileOfAnOlderVersionIsStillRead() throws {
+    let streaks = DailyGoal.range.map { $0 == 1 ? 10 : 0 }
+    for (zone, moment) in [
+      ("UTC", "2025-12-10T00:00:00Z"), ("Asia/Ho_Chi_Minh", "2025-12-09T17:00:00Z"),
+      ("America/Los_Angeles", "2025-12-10T08:00:00Z"),
+    ] {
+      var zoned = Calendar(identifier: .gregorian)
+      zoned.timeZone = TimeZone(identifier: zone)!
+      let decoder = JSONDecoder()
+      decoder.dateDecodingStrategy = .iso8601
+      decoder.userInfo[GoalStreakCarry.calendarUserInfoKey] = zoned
+      let data = try JSONSerialization.data(withJSONObject: [
+        "throughDay": moment, "streaks": streaks,
+      ])
+      let carry = try decoder.decode(GoalStreakCarry.self, from: data)
+      XCTAssertEqual(carry.throughDay, CalendarDay(year: 2025, month: 12, day: 10), zone)
+      XCTAssertEqual(carry.streak(goal: 1), 10)
+    }
+  }
+
+  func testOlderCarryFileKeepsTheStreak() throws {
+    try writeOldFile(days: 100)
+    makeHistory().recordCompletedSession(.focus, duration: 1500, end: currentTime)
+    // Rewrite the carry as an older version would have saved it.
+    var json = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: Data(contentsOf: carryURL)) as? [String: Any])
+    json["throughDay"] = "2025-12-10T00:00:00Z"
+    try JSONSerialization.data(withJSONObject: json).write(to: carryURL)
+    XCTAssertEqual(makeHistory().goalStreak(goal: 1), 101)
+  }
+
+  /// A carry counted in Los Angeles, then read in Vietnam (14–15 hours ahead): the
+  /// carried day still meets today's days without a gap or an overlap.
+  func testStreakSurvivesATimeZoneChange() throws {
+    calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    // One session a day at 10:00 UTC: the same date in Los Angeles and Vietnam.
+    let firstDay = Date(timeIntervalSince1970: 1_764_842_400)  // 2025-12-04 10:00 UTC
+    currentTime = firstDay
+    let history = makeHistory()
+    for offset in 0...96 {  // up to 2026-03-10
+      let end = firstDay.addingTimeInterval(Double(offset) * 86_400)
+      currentTime = end.addingTimeInterval(3600)
+      history.recordCompletedSession(.focus, duration: 1500, end: end)
+    }
+    XCTAssertEqual(history.goalStreak(goal: 1), 97)
+
+    calendar.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+    let moved = makeHistory()
+    XCTAssertEqual(moved.goalStreak(goal: 1), 97)
+    for offset in 97...99 {
+      currentTime = firstDay.addingTimeInterval(Double(offset) * 86_400 + 3600)
+      moved.recordCompletedSession(
+        .focus, duration: 1500, end: firstDay.addingTimeInterval(Double(offset) * 86_400))
+      XCTAssertEqual(moved.goalStreak(goal: 1), offset + 1)
+      XCTAssertEqual(makeHistory().goalStreak(goal: 1), offset + 1)
+    }
+  }
+
+  func testCalendarDayCountsWholeDays() {
+    let start = CalendarDay(year: 2026, month: 3, day: 7)
+    XCTAssertEqual(start.days(to: CalendarDay(year: 2026, month: 3, day: 9)), 2)
+    XCTAssertEqual(start.days(to: start), 0)
+    XCTAssertEqual(start.days(to: CalendarDay(year: 2025, month: 12, day: 31)), -66)
+    XCTAssertLessThan(CalendarDay(year: 2025, month: 12, day: 31), start)
+    var newYork = Calendar(identifier: .gregorian)
+    newYork.timeZone = TimeZone(identifier: "America/New_York")!
+    // 2026-03-08 has 23 hours in New York.
+    let dst = CalendarDay(year: 2026, month: 3, day: 8)
+    XCTAssertEqual(CalendarDay(dst.start(in: newYork), in: newYork), dst)
+    XCTAssertEqual(
+      CalendarDay(dst.start(in: newYork).addingTimeInterval(23 * 3600 - 1), in: newYork), dst)
+  }
+
   // MARK: - Day changes
+
+  func testDayChangeTrimsSessionsThatAgedOutWhileRunning() throws {
+    let center = NotificationCenter()
+    let history = SessionHistory(
+      fileURL: fileURL,
+      now: { [weak self] in self?.currentTime ?? Date(timeIntervalSince1970: 0) },
+      calendar: calendar, notificationCenter: center)
+    history.recordCompletedSession(.focus, duration: 60, end: daysAgo(89))
+    history.recordCompletedSession(.focus, duration: 60, end: currentTime)
+
+    var redraws = 0
+    let cancellable = history.objectWillChange.sink { redraws += 1 }
+    currentTime = daysAgo(-2)
+    center.post(name: .NSCalendarDayChanged, object: nil)
+    XCTAssertEqual(history.records.map(\.end), [daysAgo(2)])
+    XCTAssertEqual(redraws, 1)
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+    let saved = try decoder.decode(
+      [SessionHistory.Record].self, from: Data(contentsOf: fileURL))
+    XCTAssertEqual(saved.count, 1)
+    let carry = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: Data(contentsOf: carryURL)) as? [String: Any])
+    XCTAssertEqual(carry["throughDay"] as? String, "2025-12-12")
+    cancellable.cancel()
+  }
 
   func testTodayRedrawsAndResetsWhenTheDayChanges() {
     let center = NotificationCenter()

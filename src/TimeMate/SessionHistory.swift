@@ -77,11 +77,13 @@ final class SessionHistory: ObservableObject {
     self.now = now
     self.calendar = calendar
     let loaded = Self.load(from: fileURL, now: now())
-    goalStreakCarry = Self.loadCarry(from: fileURL.map(Self.carryFileURL(for:)))
+    goalStreakCarry = Self.loadCarry(
+      from: fileURL.map(Self.carryFileURL(for:)), calendar: calendar)
     records = trimmed(loaded.records)
     needsBackupBeforeSave = loaded.skippedRecords > 0
 
-    // Views of today's or this week's totals redraw for the new day.
+    // Views of today's or this week's totals redraw for the new day, and
+    // sessions that aged out are dropped while the app keeps running.
     for name in Self.dayChangeNotifications {
       notificationCenter.publisher(for: name)
         .sink { [weak self] _ in self?.dayMayHaveChanged() }
@@ -94,7 +96,14 @@ final class SessionHistory: ObservableObject {
       DispatchQueue.main.async { [weak self] in self?.dayMayHaveChanged() }
       return
     }
-    objectWillChange.send()
+    let carry = goalStreakCarry
+    let kept = trimmed(records)
+    if kept != records || goalStreakCarry != carry {
+      records = kept  // publishes the change, so views redraw
+      save()
+    } else {
+      objectWillChange.send()
+    }
   }
 
   /// `Application Support/<bundle id>/session-history.json` (inside the app
@@ -213,7 +222,7 @@ final class SessionHistory: ObservableObject {
       let cutoff = calendar.date(byAdding: .day, value: -Self.retentionDays, to: now())
     else { return records }
     let cutoffDay = calendar.startOfDay(for: cutoff)
-    if goalStreakCarry.map({ $0.throughDay < cutoffDay }) ?? true {
+    if goalStreakCarry.map({ $0.throughDay < CalendarDay(cutoffDay, in: calendar) }) ?? true {
       goalStreakCarry = GoalStreakCarry.advanced(
         goalStreakCarry, through: cutoffDay, records: records, calendar: calendar)
     }
@@ -222,10 +231,12 @@ final class SessionHistory: ObservableObject {
 
   /// A missing or unreadable carry file means no carry; the streak is then
   /// counted from the kept history only.
-  private static func loadCarry(from url: URL?) -> GoalStreakCarry? {
+  private static func loadCarry(from url: URL?, calendar: Calendar) -> GoalStreakCarry? {
     guard let url, FileManager.default.fileExists(atPath: url.path) else { return nil }
     do {
-      return try makeDecoder().decode(GoalStreakCarry.self, from: Data(contentsOf: url))
+      let decoder = makeDecoder()
+      decoder.userInfo[GoalStreakCarry.calendarUserInfoKey] = calendar
+      return try decoder.decode(GoalStreakCarry.self, from: Data(contentsOf: url))
     } catch {
       Logger.history.error(
         "Could not read the goal streak carry: \(error.localizedDescription, privacy: .public)")

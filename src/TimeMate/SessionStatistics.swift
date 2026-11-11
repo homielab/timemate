@@ -389,10 +389,9 @@ extension SessionHistory {
   /// carry is ignored, because it was counted with every day able to break it;
   /// the streak then reaches back at most over the kept 90 days.
   func goalStreak(goal: Int, skipWeekends: Bool = false) -> Int {
-    let today = calendar.startOfDay(for: currentDate)
-    if !skipWeekends, let carry = goalStreakCarry, carry.throughDay < today,
-      let span = calendar.dateComponents([.day], from: carry.throughDay, to: today).day, span > 0
-    {
+    let today = CalendarDay(currentDate, in: calendar)
+    if !skipWeekends, let carry = goalStreakCarry, carry.throughDay < today {
+      let span = carry.throughDay.days(to: today)
       return SessionStatistics.goalStreak(
         days: SessionStatistics.days(
           from: records, endingOn: currentDate, count: span, calendar: calendar),
