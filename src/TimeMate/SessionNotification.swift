@@ -183,8 +183,10 @@ enum SessionNotification {
   /// (the user has moved on), leaving the daily goal one and other apps' alone.
   static func removeDelivered() {
     let center = UNUserNotificationCenter.current()
-    center.removeDeliveredNotifications(withIdentifiers: sessionCompleteIdentifiers)
-    center.removePendingNotificationRequests(withIdentifiers: sessionCompleteIdentifiers)
+    // The heads-up before the end goes with it: it is stale once the user moves on.
+    let identifiers = sessionCompleteIdentifiers + [EndingSoonPolicy.notificationIdentifier]
+    center.removeDeliveredNotifications(withIdentifiers: identifiers)
+    center.removePendingNotificationRequests(withIdentifiers: identifiers)
   }
 
   /// How long after a session's end its scheduled copy of the notification

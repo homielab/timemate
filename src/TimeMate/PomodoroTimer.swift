@@ -61,7 +61,7 @@ class PomodoroTimer: ObservableObject {
   /// Cancels the scheduled copy of the "session complete" notification; tests track it.
   let removePendingSessionNotification: () -> Void
   /// Plays a sound by name at a volume (`AlarmSound.play`); tests capture it.
-  private let playSound: (String, Float) -> Void
+  let playSound: (String, Float) -> Void
   /// Whether the app in front covers a screen (`OverlayPolicy.isFrontmostAppFullscreen`).
   let isFullscreenProbe: () -> Bool
 
@@ -82,7 +82,7 @@ class PomodoroTimer: ObservableObject {
   var cancellables = Set<AnyCancellable>()
   private var defaultsObserver: DefaultsObserver?
   private var timer: AnyCancellable?
-  private var totalDuration: Int = 0 {
+  private(set) var totalDuration: Int = 0 {
     didSet { refreshCanExtend() }
   }
   /// The label of the session as it began ("" = none), so typing the next task
@@ -122,6 +122,14 @@ class PomodoroTimer: ObservableObject {
   let scheduleIdleCheck: (TimeInterval, @escaping () -> Void) -> AnyCancellable
   /// The next idle check (`updateIdleWatch`); `nil` when none is due.
   var idleWatch: AnyCancellable?
+  /// Runs a block once after a delay (`scheduleOnMainRunLoop`); the heads-up
+  /// before focus ends uses it. Tests collect the blocks and run them.
+  let scheduleEndingSoonCheck: (TimeInterval, @escaping () -> Void) -> AnyCancellable
+  /// The pending heads-up (`updateEndingSoonWatch`); `nil` when none is due.
+  var endingSoonWatch: AnyCancellable?
+  /// The heads-up of the current focus session was sent (or can no longer be):
+  /// it never comes twice, also after a pause and resume.
+  var endingSoonSent = false
   /// When the current session began, before any pause; `nil` when none runs or
   /// it came from a snapshot saved before this was kept (the history then
   /// takes the end minus the duration).
@@ -169,8 +177,11 @@ class PomodoroTimer: ObservableObject {
     idleSeconds: @escaping () -> TimeInterval = PomodoroTimer.systemIdleSeconds,
     isDisplayKeptAwake: @escaping () -> Bool = DisplayAwakeProbe.isKeptAwakeByOtherApp,
     scheduleIdleCheck: @escaping (TimeInterval, @escaping () -> Void) -> AnyCancellable =
+      PomodoroTimer.scheduleOnMainRunLoop,
+    scheduleEndingSoonCheck: @escaping (TimeInterval, @escaping () -> Void) -> AnyCancellable =
       PomodoroTimer.scheduleOnMainRunLoop
   ) {
+    self.scheduleEndingSoonCheck = scheduleEndingSoonCheck
     self.isFullscreenProbe = isFullscreenProbe
     self.scheduleResume = scheduleResume
     self.idleSeconds = idleSeconds
@@ -233,6 +244,7 @@ class PomodoroTimer: ObservableObject {
         SettingsKey.overlaySkipFullscreen, SettingsKey.overlayWaitDuringCalls,
         SettingsKey.breakThroughFocus,
         SettingsKey.idlePauseMinutes, SettingsKey.resumeOnReturn, SettingsKey.sessionLabel,
+        SettingsKey.endingSoonMinutes,
       ]
     ) { [weak self] in self?.handleDefaultsChange() }
     notificationCenter.publisher(for: .NSSystemClockDidChange)
@@ -289,6 +301,7 @@ class PomodoroTimer: ObservableObject {
       }
       startedLabel = sessionLabel ?? ""
       startedAt = now()
+      endingSoonSent = false
     }
     state = .active
     pausedAt = nil
@@ -612,6 +625,7 @@ class PomodoroTimer: ObservableObject {
   func handleDefaultsChange() {
     updateIdleWatch()
     syncFallbackNotification()
+    updateEndingSoonWatch()
     guard state == .idle, !isWaitingToContinue,
       durationFor(session: currentSessionType) != totalDuration
     else { return }
@@ -931,6 +945,7 @@ class PomodoroTimer: ObservableObject {
     // The new instance owns the session once a relaunch began.
     guard !isRelaunching else { return }
     syncFallbackNotification()
+    updateEndingSoonWatch()
     TimerSnapshot(
       state: state, sessionType: currentSessionType, endDate: endDate,
       remaining: timeRemaining, totalDuration: totalDuration,

@@ -39,6 +39,9 @@ enum SettingsKey {
   static let resumeOnReturn = "resumeOnReturn"
   /// Minutes without input that pause a running focus session; 0 = off (the default).
   static let idlePauseMinutes = "idlePauseMinutes"
+  /// Minutes before a focus session ends that a soft sound and a notification
+  /// say so (`EndingSoonPolicy`); 0 = off (the default).
+  static let endingSoonMinutes = "endingSoonMinutes"
   static let overlayEnabled = "overlayEnabled"
   static let overlaySkipFullscreen = "overlaySkipFullscreen"
   /// The break screen waits while another app keeps the display awake (a call, screen
@@ -97,6 +100,7 @@ enum SettingsKey {
       SettingsKey.showTimerAtLogin: false,
       SettingsKey.keepBreakScreenOpen: true,
       SettingsKey.idlePauseMinutes: IdlePausePolicy.off,
+      SettingsKey.endingSoonMinutes: EndingSoonPolicy.off,
       SettingsKey.dailyGoal: DailyGoal.off,
       SettingsKey.streakSkipsWeekends: false,
       SettingsKey.statisticsDays: SessionStatistics.weekLength,

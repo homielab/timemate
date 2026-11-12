@@ -2,6 +2,7 @@
 
 import AppKit
 import Combine
+import UserNotifications
 import XCTest
 
 @testable import TimeMate
@@ -33,6 +34,13 @@ class TimerTestCase: XCTestCase {
   /// run the next with `runIdleCheck()`.
   var idleChecks: [(id: Int, delay: TimeInterval, block: () -> Void)] = []
   private var nextIdleCheckID = 0
+  /// Pending heads-ups of "Heads-up before focus ends" (at most one is live);
+  /// run the next with `runEndingSoonCheck()`.
+  var endingSoonChecks: [(id: Int, delay: TimeInterval, block: () -> Void)] = []
+  private var nextEndingSoonCheckID = 0
+  /// Sounds and notifications the timer made, in order.
+  var playedSounds: [String] = []
+  var postedRequests: [UNNotificationRequest] = []
 
   override func setUp() {
     super.setUp()
@@ -48,6 +56,9 @@ class TimerTestCase: XCTestCase {
     idleTime = 0
     displayKeptAwake = false
     idleChecks = []
+    endingSoonChecks = []
+    playedSounds = []
+    postedRequests = []
     // A fixed calendar: the fake clock starts at 13:46 UTC, so calendar days
     // (and the stale-cycle rule) don't depend on the Mac's time zone.
     var calendar = Calendar(identifier: .gregorian)
@@ -92,9 +103,11 @@ class TimerTestCase: XCTestCase {
       history: history,
       notificationCenter: clockCenter,
       uptime: { [weak self] in self?.currentUptime ?? 0 },
+      postNotification: { [weak self] in self?.postedRequests.append($0) },
       removeSessionNotifications: { [weak self] in self?.notificationRemovals += 1 },
       removePendingSessionNotification: {},
-      playSound: { _, _ in }, isFullscreenProbe: { false },
+      playSound: { [weak self] name, _ in self?.playedSounds.append(name) },
+      isFullscreenProbe: { false },
       scheduleResume: { [weak self] in self?.scheduledResumes.append((delay: $0, block: $1)) },
       idleSeconds: { [weak self] in self?.idleTime ?? 0 },
       isDisplayKeptAwake: { [weak self] in self?.displayKeptAwake ?? false },
@@ -104,6 +117,13 @@ class TimerTestCase: XCTestCase {
         self.nextIdleCheckID += 1
         self.idleChecks.append((id: id, delay: delay, block: block))
         return AnyCancellable { [weak self] in self?.idleChecks.removeAll { $0.id == id } }
+      },
+      scheduleEndingSoonCheck: { [weak self] delay, block in
+        guard let self else { return AnyCancellable {} }
+        let id = self.nextEndingSoonCheckID
+        self.nextEndingSoonCheckID += 1
+        self.endingSoonChecks.append((id: id, delay: delay, block: block))
+        return AnyCancellable { [weak self] in self?.endingSoonChecks.removeAll { $0.id == id } }
       })
   }
 
@@ -116,6 +136,14 @@ class TimerTestCase: XCTestCase {
     if away {
       idleTime += check.delay
     }
+    check.block()
+  }
+
+  /// Lets the delay of the pending heads-up pass on the fake clock, then runs it.
+  func runEndingSoonCheck() {
+    guard let check = endingSoonChecks.first else { return XCTFail("No heads-up scheduled") }
+    endingSoonChecks.removeFirst()
+    advanceClock(by: check.delay)
     check.block()
   }
 

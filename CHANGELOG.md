@@ -6,6 +6,7 @@ All notable changes to TimeMate are documented here. Format: [Keep a Changelog](
 
 ### Added
 
+- An optional heads-up 1, 2 or 5 minutes before a focus session ends, so you can reach a good stopping point.
 - Statistics can show the last 90 days or the whole year, with a bar per week.
 
 ### Changed

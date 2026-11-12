@@ -16,6 +16,7 @@ struct AlertsSection: View {
   /// Unset until the user picks one; the break end then sounds like the alarm.
   @AppStorage(SettingsKey.breakEndSound) private var breakEndSound: String?
   @AppStorage(SettingsKey.alarmVolume) private var alarmVolume: Double = 1.0
+  @AppStorage(SettingsKey.endingSoonMinutes) private var endingSoonMinutes = EndingSoonPolicy.off
   @State private var notificationsDenied = false
 
   private var breakEndSoundBinding: Binding<String> {
@@ -84,6 +85,26 @@ struct AlertsSection: View {
         selection: breakEndSoundBinding, volume: alarmVolume
       )
       .help("Plays when a break ends. Until you pick one, it is the same as the alarm sound.")
+
+      HStack {
+        Text("Heads-up before focus ends")
+        Spacer(minLength: 12)
+        Picker("", selection: $endingSoonMinutes) {
+          ForEach(EndingSoonPolicy.choices, id: \.self) { minutes in
+            if minutes == EndingSoonPolicy.off {
+              Text("Off").tag(minutes)
+            } else {
+              Text("\(minutes) min").tag(minutes)
+            }
+          }
+        }
+        .labelsHidden()
+        .accessibilityLabel(Text("Heads-up before focus ends"))
+        .fixedSize()
+      }
+      .help(
+        "A soft sound and a notification shortly before a focus session ends, so you can reach a good stopping point. Not during breaks, and not for a session as short as the heads-up. The sound is silent when the alarm sound is None; the notification needs notifications enabled."
+      )
 
       HStack(spacing: 8) {
         Image(systemName: "speaker.fill")

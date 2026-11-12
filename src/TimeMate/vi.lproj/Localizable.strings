@@ -339,3 +339,7 @@
 
 "Reserved by macOS (System Settings → Keyboard → Keyboard Shortcuts). Record a different one." = "macOS đã dùng tổ hợp này (Cài đặt hệ thống → Bàn phím → Phím tắt). Hãy ghi tổ hợp khác.";
 "macOS or text fields may use this combination. Add ⌥ or ⌘ to be safe." = "macOS hoặc ô nhập chữ có thể đang dùng tổ hợp này. Thêm ⌥ hoặc ⌘ cho an toàn.";
+"Heads-up before focus ends" = "Nhắc trước khi phiên tập trung kết thúc";
+"A soft sound and a notification shortly before a focus session ends, so you can reach a good stopping point. Not during breaks, and not for a session as short as the heads-up. The sound is silent when the alarm sound is None; the notification needs notifications enabled." = "Âm thanh nhẹ và thông báo ngay trước khi phiên tập trung kết thúc, để bạn kịp dừng ở chỗ hợp lý. Không áp dụng cho giờ nghỉ, và không áp dụng cho phiên ngắn bằng thời gian nhắc. Âm thanh im lặng khi âm báo là None; thông báo cần bật thông báo.";
+"Focus ends in %@" = "Phiên tập trung kết thúc sau %@";
+"Time to reach a good stopping point." = "Đến lúc dừng ở chỗ hợp lý.";

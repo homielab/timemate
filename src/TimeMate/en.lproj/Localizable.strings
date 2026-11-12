@@ -339,3 +339,7 @@
 
 "Reserved by macOS (System Settings → Keyboard → Keyboard Shortcuts). Record a different one." = "Reserved by macOS (System Settings → Keyboard → Keyboard Shortcuts). Record a different one.";
 "macOS or text fields may use this combination. Add ⌥ or ⌘ to be safe." = "macOS or text fields may use this combination. Add ⌥ or ⌘ to be safe.";
+"Heads-up before focus ends" = "Heads-up before focus ends";
+"A soft sound and a notification shortly before a focus session ends, so you can reach a good stopping point. Not during breaks, and not for a session as short as the heads-up. The sound is silent when the alarm sound is None; the notification needs notifications enabled." = "A soft sound and a notification shortly before a focus session ends, so you can reach a good stopping point. Not during breaks, and not for a session as short as the heads-up. The sound is silent when the alarm sound is None; the notification needs notifications enabled.";
+"Focus ends in %@" = "Focus ends in %@";
+"Time to reach a good stopping point." = "Time to reach a good stopping point.";
