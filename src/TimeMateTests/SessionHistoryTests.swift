@@ -365,25 +365,26 @@ final class SessionHistoryTests: XCTestCase {
     XCTAssertEqual(history.records.count, 2)
   }
 
-  // MARK: - 90-day retention
+  // MARK: - 365-day retention
 
-  func testRecordingTrimsSessionsOlderThan90Days() {
+  func testRecordingTrimsSessionsOlderThan365Days() {
     let history = makeHistory()
+    history.recordCompletedSession(.focus, duration: 60, end: daysAgo(400))
+    history.recordCompletedSession(.focus, duration: 60, end: daysAgo(366))
+    history.recordCompletedSession(.focus, duration: 60, end: daysAgo(364))
     history.recordCompletedSession(.focus, duration: 60, end: daysAgo(120))
-    history.recordCompletedSession(.focus, duration: 60, end: daysAgo(91))
-    history.recordCompletedSession(.focus, duration: 60, end: daysAgo(89))
     history.recordCompletedSession(.focus, duration: 60, end: currentTime)
 
-    XCTAssertEqual(history.records.map(\.end), [daysAgo(89), currentTime])
-    XCTAssertEqual(makeHistory().records.count, 2)
+    XCTAssertEqual(history.records.map(\.end), [daysAgo(364), daysAgo(120), currentTime])
+    XCTAssertEqual(makeHistory().records.count, 3)
   }
 
   func testRecordingKeepsTheWholeDayOfTheCutoff() {
     let history = makeHistory()
-    // The cutoff is 2025-12-10 15:00: both sessions of that day are kept, so the
+    // The cutoff is 2025-03-10 15:00 (365 days back): both sessions of that day are kept, so the
     // day's CSV row counts them; the evening before it is dropped.
-    let morningOfTheCutoffDay = daysAgo(90).addingTimeInterval(-6 * 3600)
-    let eveningBefore = daysAgo(91).addingTimeInterval(8 * 3600)
+    let morningOfTheCutoffDay = daysAgo(365).addingTimeInterval(-6 * 3600)
+    let eveningBefore = daysAgo(366).addingTimeInterval(8 * 3600)
     history.recordCompletedSession(.focus, duration: 1500, end: morningOfTheCutoffDay)
     history.recordCompletedSession(.focus, duration: 1500, end: eveningBefore)
 
@@ -393,10 +394,10 @@ final class SessionHistoryTests: XCTestCase {
 
   func testLoadingTrimsSessionsThatAgedOut() {
     let history = makeHistory()
-    history.recordCompletedSession(.focus, duration: 60, end: daysAgo(80))
+    history.recordCompletedSession(.focus, duration: 60, end: daysAgo(355))
     history.recordCompletedSession(.focus, duration: 60, end: daysAgo(10))
 
-    currentTime = daysAgo(-20)  // 20 days later: the first one is now 100 days old
+    currentTime = daysAgo(-20)  // 20 days later: the first one is now 375 days old
     XCTAssertEqual(makeHistory().records.count, 1)
   }
 
@@ -425,43 +426,43 @@ final class SessionHistoryTests: XCTestCase {
   }
 
   func testOlderFileLoadsAndKeepsTheStreakOfItsTrimmedDays() throws {
-    try writeOldFile(days: 100)
+    try writeOldFile(days: 400)
     let history = makeHistory()
     XCTAssertEqual(history.records.count, SessionHistory.retentionDays)
-    XCTAssertEqual(history.goalStreak(goal: 1), 100)
+    XCTAssertEqual(history.goalStreak(goal: 1), 400)
     XCTAssertFalse(FileManager.default.fileExists(atPath: carryURL.path))
 
     history.recordCompletedSession(.focus, duration: 1500, end: currentTime)
     XCTAssertTrue(FileManager.default.fileExists(atPath: carryURL.path))
-    XCTAssertEqual(history.goalStreak(goal: 1), 101)
-    XCTAssertEqual(makeHistory().goalStreak(goal: 1), 101)
+    XCTAssertEqual(history.goalStreak(goal: 1), 401)
+    XCTAssertEqual(makeHistory().goalStreak(goal: 1), 401)
   }
 
   func testCarryKeepsCountingOnLaterDays() throws {
-    try writeOldFile(days: 100)
+    try writeOldFile(days: 400)
     makeHistory().recordCompletedSession(.focus, duration: 1500, end: currentTime)
     for _ in 1...5 {
       currentTime = daysAgo(-1)
       makeHistory().recordCompletedSession(.focus, duration: 1500, end: currentTime)
     }
-    XCTAssertEqual(makeHistory().goalStreak(goal: 1), 106)
+    XCTAssertEqual(makeHistory().goalStreak(goal: 1), 406)
     currentTime = daysAgo(-2)  // two days without a session break the streak
     XCTAssertEqual(makeHistory().goalStreak(goal: 1), 0)
   }
 
   func testUnreadableCarryFileIsCountedAgainFromTheHistory() throws {
-    try writeOldFile(days: 100)
+    try writeOldFile(days: 400)
     try FileManager.default.createDirectory(
       at: carryURL.deletingLastPathComponent(), withIntermediateDirectories: true)
     try Data("not json".utf8).write(to: carryURL)
     let history = makeHistory()
-    XCTAssertEqual(history.goalStreak(goal: 1), 100)
+    XCTAssertEqual(history.goalStreak(goal: 1), 400)
     history.recordCompletedSession(.focus, duration: 1500, end: currentTime)
-    XCTAssertEqual(makeHistory().goalStreak(goal: 1), 101)
+    XCTAssertEqual(makeHistory().goalStreak(goal: 1), 401)
   }
 
   func testResetRemovesTheCarry() throws {
-    try writeOldFile(days: 100)
+    try writeOldFile(days: 400)
     let history = makeHistory()
     history.recordCompletedSession(.focus, duration: 1500, end: currentTime)
     history.reset()
@@ -471,12 +472,12 @@ final class SessionHistoryTests: XCTestCase {
   }
 
   func testCarryFileSavesTheDayAsACalendarDate() throws {
-    try writeOldFile(days: 100)
+    try writeOldFile(days: 400)
     makeHistory().recordCompletedSession(.focus, duration: 1500, end: currentTime)
     let json = try XCTUnwrap(
       JSONSerialization.jsonObject(with: Data(contentsOf: carryURL)) as? [String: Any])
-    // The cutoff of 2026-03-10 is 90 days back.
-    XCTAssertEqual(json["throughDay"] as? String, "2025-12-10")
+    // The cutoff of 2026-03-10 is 365 days back.
+    XCTAssertEqual(json["throughDay"] as? String, "2025-03-10")
     XCTAssertEqual((json["streaks"] as? [Int])?.count, DailyGoal.range.count)
   }
 
@@ -502,14 +503,14 @@ final class SessionHistoryTests: XCTestCase {
   }
 
   func testOlderCarryFileKeepsTheStreak() throws {
-    try writeOldFile(days: 100)
+    try writeOldFile(days: 400)
     makeHistory().recordCompletedSession(.focus, duration: 1500, end: currentTime)
     // Rewrite the carry as an older version would have saved it.
     var json = try XCTUnwrap(
       JSONSerialization.jsonObject(with: Data(contentsOf: carryURL)) as? [String: Any])
-    json["throughDay"] = "2025-12-10T00:00:00Z"
+    json["throughDay"] = "2025-03-10T00:00:00Z"
     try JSONSerialization.data(withJSONObject: json).write(to: carryURL)
-    XCTAssertEqual(makeHistory().goalStreak(goal: 1), 101)
+    XCTAssertEqual(makeHistory().goalStreak(goal: 1), 401)
   }
 
   /// A carry counted in Los Angeles, then read in Vietnam (14–15 hours ahead): the
@@ -517,20 +518,20 @@ final class SessionHistoryTests: XCTestCase {
   func testStreakSurvivesATimeZoneChange() throws {
     calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
     // One session a day at 10:00 UTC: the same date in Los Angeles and Vietnam.
-    let firstDay = Date(timeIntervalSince1970: 1_764_842_400)  // 2025-12-04 10:00 UTC
+    let firstDay = Date(timeIntervalSince1970: 1_738_404_000)  // 2025-02-01 10:00 UTC
     currentTime = firstDay
     let history = makeHistory()
-    for offset in 0...96 {  // up to 2026-03-10
+    for offset in 0...402 {  // up to 2026-03-10
       let end = firstDay.addingTimeInterval(Double(offset) * 86_400)
       currentTime = end.addingTimeInterval(3600)
       history.recordCompletedSession(.focus, duration: 1500, end: end)
     }
-    XCTAssertEqual(history.goalStreak(goal: 1), 97)
+    XCTAssertEqual(history.goalStreak(goal: 1), 403)
 
     calendar.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
     let moved = makeHistory()
-    XCTAssertEqual(moved.goalStreak(goal: 1), 97)
-    for offset in 97...99 {
+    XCTAssertEqual(moved.goalStreak(goal: 1), 403)
+    for offset in 403...405 {
       currentTime = firstDay.addingTimeInterval(Double(offset) * 86_400 + 3600)
       moved.recordCompletedSession(
         .focus, duration: 1500, end: firstDay.addingTimeInterval(Double(offset) * 86_400))
@@ -562,7 +563,7 @@ final class SessionHistoryTests: XCTestCase {
       fileURL: fileURL,
       now: { [weak self] in self?.currentTime ?? Date(timeIntervalSince1970: 0) },
       calendar: calendar, notificationCenter: center)
-    history.recordCompletedSession(.focus, duration: 60, end: daysAgo(89))
+    history.recordCompletedSession(.focus, duration: 60, end: daysAgo(364))
     history.recordCompletedSession(.focus, duration: 60, end: currentTime)
 
     var redraws = 0
@@ -578,7 +579,7 @@ final class SessionHistoryTests: XCTestCase {
     XCTAssertEqual(saved.count, 1)
     let carry = try XCTUnwrap(
       JSONSerialization.jsonObject(with: Data(contentsOf: carryURL)) as? [String: Any])
-    XCTAssertEqual(carry["throughDay"] as? String, "2025-12-12")
+    XCTAssertEqual(carry["throughDay"] as? String, "2025-03-12")
     cancellable.cancel()
   }
 
@@ -708,6 +709,24 @@ final class SessionHistoryTests: XCTestCase {
 
     XCTAssertEqual(history.records.map(\.label), ["Shown", "New"])
     XCTAssertEqual(makeHistory().records.count, 2)
+  }
+
+  /// Saving rewrites the whole file, so a full year of records is the worst case.
+  func testSavingAYearOfRecordsIsFast() {
+    let history = makeHistory()
+    for day in 1...365 {
+      for slot in 0..<12 {
+        history.recordCompletedSession(
+          .focus, duration: 1500, end: daysAgo(day).addingTimeInterval(Double(-slot) * 1800))
+      }
+    }
+    XCTAssertGreaterThanOrEqual(history.records.count, 365 * 12 - 12)
+
+    let started = Date()
+    history.recordCompletedSession(.focus, duration: 1500, end: currentTime)
+    let elapsed = Date().timeIntervalSince(started)
+    print("SAVE_COST_MS \(history.records.count) records: \(Int(elapsed * 1000)) ms")
+    XCTAssertLessThan(elapsed, 0.5)
   }
 
   func testRemoveLastFocusSessionIgnoresAlreadyRemovedRecord() throws {

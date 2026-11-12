@@ -151,7 +151,7 @@ struct TodayProgressQuery: EntityQuery {
 }
 
 /// A focus session label as "Start Focus with Label" takes it: one of the
-/// labels used in the last 90 days, or a new one. The label is its own id.
+/// labels used in the kept history, or a new one. The label is its own id.
 struct SessionLabelEntity: AppEntity {
   static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Label")
   static var defaultQuery = SessionLabelQuery()

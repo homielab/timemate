@@ -47,11 +47,11 @@ enum StatisticsText {
     format("Goal reached on %1$lld of %2$lld days", bundle, locale, reached, days)
   }
 
-  /// "Best: 12 days in the last 90 days": the longest goal streak kept.
+  /// "Best: 12 days in the last year": the longest goal streak kept.
   static func bestStreak(days: Int, bundle: Bundle = .main, locale: Locale = AppLocale.current)
     -> String
   {
-    format("Best: %lld days in the last 90 days", bundle, locale, days)
+    format("Best: %lld days in the last year", bundle, locale, days)
   }
 
   /// "Streak: 3 days": consecutive days that met the daily goal.
@@ -79,14 +79,29 @@ enum StatisticsText {
     format("Month: %lld pomodoros · %lld min", bundle, locale, pomodoros, minutes)
   }
 
-  /// The totals line of a period of `days` days: "Week: …" or "Month: …".
+  /// The totals line of a period of `days` days: "Week: …", "Month: …" or "Last 90 days: …".
   static func total(
     pomodoros: Int, minutes: Int, days: Int, bundle: Bundle = .main,
     locale: Locale = AppLocale.current
   ) -> String {
-    days == SessionStatistics.monthLength
-      ? month(pomodoros: pomodoros, minutes: minutes, bundle: bundle, locale: locale)
-      : week(pomodoros: pomodoros, minutes: minutes, bundle: bundle, locale: locale)
+    switch days {
+    case SessionStatistics.weekLength:
+      return week(pomodoros: pomodoros, minutes: minutes, bundle: bundle, locale: locale)
+    case SessionStatistics.monthLength:
+      return month(pomodoros: pomodoros, minutes: minutes, bundle: bundle, locale: locale)
+    default:
+      return longPeriod(
+        days: days, pomodoros: pomodoros, minutes: minutes, bundle: bundle, locale: locale)
+    }
+  }
+
+  /// "Last 90 days: 120 pomodoros · 3000 min"
+  static func longPeriod(
+    days: Int, pomodoros: Int, minutes: Int, bundle: Bundle = .main,
+    locale: Locale = AppLocale.current
+  ) -> String {
+    format(
+      "Last %1$lld days: %2$lld pomodoros · %3$lld min", bundle, locale, days, pomodoros, minutes)
   }
 
   /// "Daily average: 35 min"
@@ -142,6 +157,16 @@ enum StatisticsText {
     let text = format(
       "%1$@: %2$lld pomodoros, %3$lld minutes", bundle, locale, day, pomodoros, minutes)
     return goalReached ? format("%@, goal reached", bundle, locale, text) : text
+  }
+
+  /// VoiceOver for one week bar: "Oct 6 – Oct 12: 12 pomodoros, 300 minutes"
+  static func spokenWeek(
+    _ start: String, _ end: String, pomodoros: Int, minutes: Int, bundle: Bundle = .main,
+    locale: Locale = AppLocale.current
+  ) -> String {
+    format(
+      "%1$@ – %2$@: %3$lld pomodoros, %4$lld minutes", bundle, locale, start, end, pomodoros,
+      minutes)
   }
 
   /// VoiceOver for one label row: "Writing, 50 minutes"

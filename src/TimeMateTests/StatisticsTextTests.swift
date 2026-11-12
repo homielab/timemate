@@ -56,6 +56,34 @@ final class StatisticsTextTests: XCTestCase {
       "Week: 2 pomodoros · 50 min")
   }
 
+  func testLongPeriodTotals() throws {
+    let en = try bundle("en")
+    let vi = try bundle("vi")
+    XCTAssertEqual(
+      StatisticsText.total(pomodoros: 120, minutes: 300, days: 90, bundle: en),
+      "Last 90 days: 120 pomodoros · 300 min")
+    XCTAssertEqual(
+      StatisticsText.total(pomodoros: 1, minutes: 25, days: 365, bundle: en),
+      "Last 365 days: 1 pomodoro · 25 min")
+    XCTAssertEqual(
+      StatisticsText.total(pomodoros: 120, minutes: 300, days: 90, bundle: vi),
+      "90 ngày qua: 120 pomodoro · 300 phút")
+    XCTAssertEqual(
+      StatisticsText.total(pomodoros: 5, minutes: 125, days: 365, bundle: vi),
+      "365 ngày qua: 5 pomodoro · 125 phút")
+  }
+
+  func testSpokenWeek() throws {
+    let en = try bundle("en")
+    XCTAssertEqual(
+      StatisticsText.spokenWeek(
+        "Monday, October 6", "Sunday, October 12", pomodoros: 12, minutes: 300, bundle: en),
+      "Monday, October 6 – Sunday, October 12: 12 pomodoros, 300 minutes")
+    XCTAssertEqual(
+      StatisticsText.spokenWeek("A", "B", pomodoros: 1, minutes: 1, bundle: en),
+      "A – B: 1 pomodoro, 1 minute")
+  }
+
   func testMonthTotalGroupsDigitsByTheGivenLocale() throws {
     let vi = try bundle("vi")
     XCTAssertEqual(
@@ -103,11 +131,11 @@ final class StatisticsTextTests: XCTestCase {
     XCTAssertEqual(StatisticsText.streak(days: 1, bundle: vi), "Chuỗi: 1 ngày")
     XCTAssertEqual(StatisticsText.streak(days: 4, bundle: vi), "Chuỗi: 4 ngày")
     XCTAssertEqual(
-      StatisticsText.bestStreak(days: 1, bundle: en), "Best: 1 day in the last 90 days")
+      StatisticsText.bestStreak(days: 1, bundle: en), "Best: 1 day in the last year")
     XCTAssertEqual(
-      StatisticsText.bestStreak(days: 12, bundle: en), "Best: 12 days in the last 90 days")
+      StatisticsText.bestStreak(days: 12, bundle: en), "Best: 12 days in the last year")
     XCTAssertEqual(
-      StatisticsText.bestStreak(days: 12, bundle: vi), "Kỷ lục: 12 ngày trong 90 ngày qua")
+      StatisticsText.bestStreak(days: 12, bundle: vi), "Kỷ lục: 12 ngày trong một năm qua")
   }
 
   func testVietnameseDailyGoalTexts() throws {

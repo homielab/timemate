@@ -231,8 +231,12 @@
 // Settings → Statistics: last 7 days and CSV export
 "Last 7 days" = "Last 7 days";
 "Last 30 days" = "Last 30 days";
+"Last 90 days" = "Last 90 days";
+"Last 12 months" = "Last 12 months";
 "7 days" = "7 days";
 "30 days" = "30 days";
+"90 days" = "90 days";
+"1 year" = "1 year";
 "By label" = "By label";
 "Other" = "Other";
 "No label" = "No label";
@@ -240,10 +244,10 @@
 "%lld min" = "%lld min";
 "%lldm" = "%lldm";
 "Export CSV…" = "Export CSV…";
-"Export all (90 days)…" = "Export all (90 days)…";
-"Saves every kept day of the last 90 days, one row each." = "Saves every kept day of the last 90 days, one row each.";
+"Export all (1 year)…" = "Export all (1 year)…";
+"Saves every kept day of the last year, one row each." = "Saves every kept day of the last year, one row each.";
 "Export sessions CSV…" = "Export sessions CSV…";
-"Saves every completed session of the last 90 days with its label, one row each." = "Saves every completed session of the last 90 days with its label, one row each.";
+"Saves every completed session of the last year with its label, one row each." = "Saves every completed session of the last year with its label, one row each.";
 "Break through Focus" = "Break through Focus";
 "Show the session-complete notification even while a Focus mode or Do Not Disturb is on." = "Show the session-complete notification even while a Focus mode or Do Not Disturb is on.";
 "Focus minutes" = "Focus minutes";

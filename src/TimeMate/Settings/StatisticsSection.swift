@@ -31,6 +31,8 @@ struct StatisticsSection: View {
       Picker(selection: $storedDays) {
         Text("7 days").tag(SessionStatistics.weekLength)
         Text("30 days").tag(SessionStatistics.monthLength)
+        Text("90 days").tag(SessionStatistics.quarterLength)
+        Text("1 year").tag(SessionStatistics.yearLength)
       } label: {
         Text("Statistics period")
       }
@@ -51,18 +53,18 @@ struct StatisticsSection: View {
           fileName: StatisticsExporter.defaultFileName(days: days))
       }
 
-      MenuItemButton(title: "Export all (90 days)…", systemImage: "calendar") {
+      MenuItemButton(title: "Export all (1 year)…", systemImage: "calendar") {
         StatisticsExporter.export(
           model.timer.history.statisticsCSV(goal: DailyGoal.sanitized(dailyGoal)),
           fileName: StatisticsExporter.defaultFileName(days: nil))
       }
-      .help("Saves every kept day of the last 90 days, one row each.")
+      .help("Saves every kept day of the last year, one row each.")
 
       MenuItemButton(title: "Export sessions CSV…", systemImage: "list.bullet.rectangle") {
         StatisticsExporter.export(
           model.timer.history.sessionsCSV(), fileName: StatisticsExporter.sessionsFileName())
       }
-      .help("Saves every completed session of the last 90 days with its label, one row each.")
+      .help("Saves every completed session of the last year with its label, one row each.")
 
       UndoLastSessionButton(
         timer: model.timer, history: model.timer.history, isPresented: $showingUndoAlert)
@@ -127,7 +129,7 @@ private struct UndoLastSessionButton: View {
 }
 
 /// "Streak: N days" under the goal row, hidden with no goal or no streak; then
-/// "Best: N days in the last 90 days" when the record beats the current streak.
+/// "Best: N days in the last year" when the record beats the current streak.
 private struct GoalStreakLabel: View {
   @ObservedObject var history: SessionHistory
   let goal: Int
@@ -179,14 +181,24 @@ private struct DailyGoalRow: View {
   }
 }
 
-/// The last 7 days as one row per day, or the last 30 as a compact bar strip; then
-/// the totals, the daily average, the best day and the change against the same
-/// number of days before. With a daily goal, days that met it get a check mark
-/// (7 days) or a green bar (30 days) and the period shows on how many days it was met.
+/// The last 7 days as one row per day, the last 30 as a compact bar strip, or the
+/// last 90 / 365 as one bar per week; then the totals, the daily average, the best
+/// day and the change against the same number of days before. With a daily goal,
+/// days that met it get a check mark (7 days) or a green bar (30 days) and the
+/// period shows on how many days it was met.
 private struct PeriodStatisticsView: View {
   @ObservedObject var history: SessionHistory
   let days: Int
   let goal: Int
+
+  private var header: Text {
+    switch days {
+    case SessionStatistics.monthLength: return Text("Last 30 days")
+    case SessionStatistics.quarterLength: return Text("Last 90 days")
+    case SessionStatistics.yearLength: return Text("Last 12 months")
+    default: return Text("Last 7 days")
+    }
+  }
 
   var body: some View {
     let period = history.statistics(days: days)
@@ -195,13 +207,15 @@ private struct PeriodStatisticsView: View {
     let previous = period.previousTotals
 
     VStack(alignment: .leading, spacing: 4) {
-      (days == SessionStatistics.monthLength ? Text("Last 30 days") : Text("Last 7 days"))
+      header
         .font(.caption)
         .foregroundColor(.secondary)
 
       if days == SessionStatistics.monthLength {
         BarStrip(
           days: period.days, maxPomodoros: maxPomodoros, goal: goal, calendar: history.calendar)
+      } else if days == SessionStatistics.quarterLength || days == SessionStatistics.yearLength {
+        WeekStrip(weeks: SessionStatistics.weeks(period.days), calendar: history.calendar)
       } else {
         ForEach(period.days, id: \.date) { day in
           DayRow(
@@ -435,6 +449,52 @@ struct BarStrip: View {
             minHeight: day.pomodoros == 0 ? 2 : 3,
             maxHeight: day.pomodoros == 0
               ? 2 : max(3, height * CGFloat(day.pomodoros) / CGFloat(maxPomodoros))
+          )
+          .help(Text(spoken[index]))
+          .accessibilityElement()
+          .accessibilityLabel(Text(spoken[index]))
+      }
+    }
+    .frame(height: height, alignment: .bottom)
+    .accessibilityElement(children: .contain)
+  }
+}
+
+/// One thin column per week (seven days counted back from today, the first may be
+/// shorter), oldest first. Hovering a column shows, and VoiceOver reads, the same
+/// text (`spokenWeeks`): its first and last day, pomodoros and minutes.
+struct WeekStrip: View {
+  let weeks: [SessionStatistics.Week]
+  let calendar: Calendar
+
+  private let height: CGFloat = 40
+
+  /// The tooltip and VoiceOver label of each column, in column order.
+  static func spokenWeeks(
+    _ weeks: [SessionStatistics.Week], calendar: Calendar,
+    locale: Locale = StatisticsFormat.appLocale, bundle: Bundle = .main
+  ) -> [String] {
+    weeks.map { week in
+      StatisticsText.spokenWeek(
+        StatisticsFormat.spokenDay(week.start, calendar: calendar, locale: locale),
+        StatisticsFormat.spokenDay(week.end, calendar: calendar, locale: locale),
+        pomodoros: week.pomodoros, minutes: week.focusMinutes, bundle: bundle, locale: locale)
+    }
+  }
+
+  var body: some View {
+    let spoken = Self.spokenWeeks(weeks, calendar: calendar)
+    let maxPomodoros = max(1, weeks.map(\.pomodoros).max() ?? 0)
+    HStack(alignment: .bottom, spacing: 2) {
+      ForEach(Array(weeks.enumerated()), id: \.element.start) { index, week in
+        RoundedRectangle(cornerRadius: 1.5)
+          .fill(Color.accentColor)
+          .opacity(week.pomodoros == 0 ? 0.15 : 0.8)
+          .frame(
+            maxWidth: .infinity,
+            minHeight: week.pomodoros == 0 ? 2 : 3,
+            maxHeight: week.pomodoros == 0
+              ? 2 : max(3, height * CGFloat(week.pomodoros) / CGFloat(maxPomodoros))
           )
           .help(Text(spoken[index]))
           .accessibilityElement()

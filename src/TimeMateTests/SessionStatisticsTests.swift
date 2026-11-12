@@ -177,6 +177,9 @@ final class SessionStatisticsTests: XCTestCase {
   func testStoredPeriodLengthFallsBackToAWeek() {
     XCTAssertEqual(SessionStatistics.sanitizedLength(7), 7)
     XCTAssertEqual(SessionStatistics.sanitizedLength(30), 30)
+    XCTAssertEqual(SessionStatistics.sanitizedLength(90), 90)
+    XCTAssertEqual(SessionStatistics.sanitizedLength(365), 365)
+    XCTAssertEqual(SessionStatistics.sanitizedLength(60), 7)
     XCTAssertEqual(SessionStatistics.sanitizedLength(14), 7)
     XCTAssertEqual(SessionStatistics.sanitizedLength(0), 7)
     XCTAssertEqual(SessionStatistics.sanitizedLength(nil), 7)
@@ -411,16 +414,16 @@ final class SessionStatisticsTests: XCTestCase {
     XCTAssertEqual(empty.count, 90)
     XCTAssertEqual(empty.last?.date, date(2026, 3, 10, in: utc))
 
-    // The history keeps all of 2025-12-10, the day 90 days back, so the row for
+    // The history keeps all of 2025-03-10, the day 365 days back, so the row for
     // that day counts both of its sessions instead of only the one after 15:00.
     let history = SessionHistory(fileURL: nil, now: { today }, calendar: utc)
-    history.recordCompletedSession(.focus, duration: 1500, end: date(2025, 12, 10, 9, in: utc))
-    history.recordCompletedSession(.focus, duration: 1500, end: date(2025, 12, 10, 20, in: utc))
+    history.recordCompletedSession(.focus, duration: 1500, end: date(2025, 3, 10, 9, in: utc))
+    history.recordCompletedSession(.focus, duration: 1500, end: date(2025, 3, 10, 20, in: utc))
 
     let lines = history.statisticsCSV().components(separatedBy: "\r\n")
     XCTAssertEqual(lines.first, "date,pomodoros,minutes")
-    XCTAssertEqual(lines.count, 1 + 91 + 1)  // header + 90 days + the oldest day + ""
-    XCTAssertEqual(lines[1], "2025-12-10,2,50")
+    XCTAssertEqual(lines.count, 1 + 366 + 1)  // header + 365 days + the oldest day + ""
+    XCTAssertEqual(lines[1], "2025-03-10,2,50")
   }
 
   func testHistoryExportUsesItsClockAndCalendar() {
@@ -656,12 +659,12 @@ final class SessionStatisticsTests: XCTestCase {
     XCTAssertEqual(days.first?.date, date(2026, 12, 29, in: utc))
   }
 
-  func testHistoryKeepsNinetyDaysWhenOlderSessionsAreAddedLater() {
+  func testHistoryKeepsAYearWhenOlderSessionsAreAddedLater() {
     let utc = calendar("UTC")
     let today = date(2026, 3, 10, 12, in: utc)
     let history = SessionHistory(
       fileURL: nil, now: { today }, calendar: utc, notificationCenter: NotificationCenter())
-    for offset in 0..<120 {
+    for offset in 0..<400 {
       history.recordCompletedSession(
         .focus, duration: 25 * 60, end: utc.date(byAdding: .day, value: -offset, to: today)!)
     }
@@ -687,46 +690,46 @@ final class SessionStatisticsTests: XCTestCase {
   }
 
   func testStreakLongerThanTheKeptDaysCountsTheTrimmedDays() {
-    let history = useDaily(Array(repeating: 1, count: 100), calendar: calendar("UTC"))
-    XCTAssertLessThan(history.records.count, 100)
-    XCTAssertEqual(history.goalStreak(goal: 1), 100)
+    let history = useDaily(Array(repeating: 1, count: 400), calendar: calendar("UTC"))
+    XCTAssertLessThan(history.records.count, 400)
+    XCTAssertEqual(history.goalStreak(goal: 1), 400)
     XCTAssertEqual(history.goalStreak(goal: 2), 0)
   }
 
   func testAMissedTrimmedDayCountsOnlyTheDaysAfterIt() {
-    var counts = Array(repeating: 2, count: 100)
+    var counts = Array(repeating: 2, count: 400)
     counts[3] = 0
     counts[6] = 1
     let history = useDaily(counts, calendar: calendar("UTC"))
-    XCTAssertEqual(history.goalStreak(goal: 1), 96)
-    XCTAssertEqual(history.goalStreak(goal: 2), 93)
+    XCTAssertEqual(history.goalStreak(goal: 1), 396)
+    XCTAssertEqual(history.goalStreak(goal: 2), 393)
   }
 
   func testChangingTheGoalDropsCarriedDaysThatMissTheNewGoal() {
-    // The first 10 days had one pomodoro, the next 90 two.
-    let counts = Array(repeating: 1, count: 10) + Array(repeating: 2, count: 90)
+    // The first 10 days had one pomodoro, the next 390 two.
+    let counts = Array(repeating: 1, count: 10) + Array(repeating: 2, count: 390)
     let history = useDaily(counts, calendar: calendar("UTC"))
-    XCTAssertEqual(history.goalStreak(goal: 1), 100)
-    XCTAssertEqual(history.goalStreak(goal: 2), 90)
+    XCTAssertEqual(history.goalStreak(goal: 1), 400)
+    XCTAssertEqual(history.goalStreak(goal: 2), 390)
     XCTAssertEqual(history.goalStreak(goal: 3), 0)
   }
 
   func testCarriedDaysCountOnlyWhileTheStreakReachesThem() {
-    var counts = Array(repeating: 1, count: 100)
-    counts[95] = 0
+    var counts = Array(repeating: 1, count: 400)
+    counts[395] = 0
     let history = useDaily(counts, calendar: calendar("UTC"))
     XCTAssertEqual(history.goalStreak(goal: 1), 4)
   }
 
   func testTodayNotDoneYetStillCarriesTheTrimmedDays() {
-    let history = useDaily(Array(repeating: 1, count: 100) + [0], calendar: calendar("UTC"))
-    XCTAssertEqual(history.goalStreak(goal: 1), 100)
+    let history = useDaily(Array(repeating: 1, count: 400) + [0], calendar: calendar("UTC"))
+    XCTAssertEqual(history.goalStreak(goal: 1), 400)
   }
 
   func testCarryAcrossTheDaylightSavingChangeInNewYork() {
     // 2026-03-08 (23 hours) is among the trimmed days.
-    let history = useDaily(Array(repeating: 1, count: 160), calendar: calendar("America/New_York"))
-    XCTAssertEqual(history.goalStreak(goal: 1), 160)
+    let history = useDaily(Array(repeating: 1, count: 500), calendar: calendar("America/New_York"))
+    XCTAssertEqual(history.goalStreak(goal: 1), 500)
   }
 
   func testCarryStreakIsZeroOutsideTheGoalRange() {
@@ -749,6 +752,61 @@ final class SessionStatisticsTests: XCTestCase {
       SessionStatistics.goalStreak(days: streakDays([0, 1, 1], in: utc), goal: 1, carried: 7), 2)
     XCTAssertEqual(
       SessionStatistics.goalStreak(days: streakDays([1, 1], in: utc), goal: 0, carried: 7), 0)
+  }
+
+  // MARK: - Weeks
+
+  private func plainDays(_ count: Int, in utc: Calendar) -> [SessionStatistics.Day] {
+    (0..<count).map { offset in
+      SessionStatistics.Day(
+        date: utc.date(byAdding: .day, value: offset, to: date(2026, 1, 1, in: utc))!,
+        pomodoros: offset + 1, focusSeconds: Double(offset + 1) * 1500)
+    }
+  }
+
+  func testWeeksGroupFourteenDaysIntoTwoWeeks() {
+    let utc = calendar("UTC")
+    let days = plainDays(14, in: utc)
+    let weeks = SessionStatistics.weeks(days)
+    XCTAssertEqual(weeks.count, 2)
+    XCTAssertEqual(weeks[0].start, days[0].date)
+    XCTAssertEqual(weeks[0].end, days[6].date)
+    XCTAssertEqual(weeks[1].start, days[7].date)
+    XCTAssertEqual(weeks[1].end, days[13].date)
+    XCTAssertEqual(weeks[0].pomodoros, (1...7).reduce(0, +))
+    XCTAssertEqual(weeks[1].pomodoros, (8...14).reduce(0, +))
+  }
+
+  func testWeeksCountBackFromTheLastDay() {
+    let utc = calendar("UTC")
+    let days = plainDays(10, in: utc)
+    let weeks = SessionStatistics.weeks(days)
+    XCTAssertEqual(weeks.count, 2)
+    XCTAssertEqual(weeks[0].start, days[0].date)
+    XCTAssertEqual(weeks[0].end, days[2].date)
+    XCTAssertEqual(weeks[0].pomodoros, 1 + 2 + 3)
+    XCTAssertEqual(weeks[0].focusMinutes, (1 + 2 + 3) * 25)
+    XCTAssertEqual(weeks[1].start, days[3].date)
+    XCTAssertEqual(weeks[1].end, days[9].date)
+    XCTAssertEqual(weeks[1].pomodoros, (4...10).reduce(0, +))
+  }
+
+  func testWeeksOfNoDaysAreEmpty() {
+    XCTAssertEqual(SessionStatistics.weeks([]), [])
+  }
+
+  func testWeekStripSpokenWeeksNameEveryColumn() throws {
+    let utc = calendar("UTC")
+    let weeks = SessionStatistics.weeks(plainDays(8, in: utc))
+    let path = try XCTUnwrap(Bundle.main.path(forResource: "en", ofType: "lproj"))
+    let en = try XCTUnwrap(Bundle(path: path))
+    let spoken = WeekStrip.spokenWeeks(
+      weeks, calendar: utc, locale: Locale(identifier: "en"), bundle: en)
+    XCTAssertEqual(spoken.count, 2)
+    XCTAssertTrue(spoken[0].contains("1 pomodoro,"), spoken[0])
+    XCTAssertTrue(spoken[1].contains("January 2"), spoken[1])
+    XCTAssertTrue(spoken[1].contains("January 8"), spoken[1])
+    XCTAssertTrue(spoken[1].contains("35 pomodoros"), spoken[1])
   }
 
   // MARK: - Label totals

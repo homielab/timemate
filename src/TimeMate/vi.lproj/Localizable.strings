@@ -231,8 +231,12 @@
 // Settings → Statistics: last 7 days and CSV export
 "Last 7 days" = "7 ngày qua";
 "Last 30 days" = "30 ngày qua";
+"Last 90 days" = "90 ngày qua";
+"Last 12 months" = "12 tháng qua";
 "7 days" = "7 ngày";
 "30 days" = "30 ngày";
+"90 days" = "90 ngày";
+"1 year" = "1 năm";
 "By label" = "Theo nhãn";
 "Other" = "Khác";
 "No label" = "Không nhãn";
@@ -240,10 +244,10 @@
 "%lld min" = "%lld phút";
 "%lldm" = "%lld ph";
 "Export CSV…" = "Xuất CSV…";
-"Export all (90 days)…" = "Xuất toàn bộ (90 ngày)…";
-"Saves every kept day of the last 90 days, one row each." = "Lưu mọi ngày đã giữ trong 90 ngày qua, mỗi ngày một dòng.";
+"Export all (1 year)…" = "Xuất toàn bộ (1 năm)…";
+"Saves every kept day of the last year, one row each." = "Lưu mọi ngày đã giữ trong một năm qua, mỗi ngày một dòng.";
 "Export sessions CSV…" = "Xuất phiên ra CSV…";
-"Saves every completed session of the last 90 days with its label, one row each." = "Lưu mọi phiên đã hoàn thành trong 90 ngày qua kèm nhãn, mỗi phiên một dòng.";
+"Saves every completed session of the last year with its label, one row each." = "Lưu mọi phiên đã hoàn thành trong một năm qua kèm nhãn, mỗi phiên một dòng.";
 "Break through Focus" = "Hiện cả khi đang Tập trung";
 "Show the session-complete notification even while a Focus mode or Do Not Disturb is on." = "Vẫn hiện thông báo hết phiên khi đang bật chế độ Tập trung hoặc Không làm phiền.";
 "Focus minutes" = "Số phút tập trung";

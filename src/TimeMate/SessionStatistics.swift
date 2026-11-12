@@ -61,7 +61,9 @@ enum SessionStatistics {
   /// Lengths the user can pick in Settings → Statistics.
   static let weekLength = 7
   static let monthLength = 30
-  static let periodLengths = [weekLength, monthLength]
+  static let quarterLength = 90
+  static let yearLength = 365
+  static let periodLengths = [weekLength, monthLength, quarterLength, yearLength]
 
   /// A stored length that isn't one of `periodLengths` falls back to a week.
   static func sanitizedLength(_ stored: Int?) -> Int {
@@ -109,6 +111,34 @@ enum SessionStatistics {
   /// Start of the day of the oldest record, or nil without records.
   static func firstDay(of records: [SessionHistory.Record], calendar: Calendar) -> Date? {
     records.map(\.end).min().map { calendar.startOfDay(for: $0) }
+  }
+
+  /// Pomodoros and focus time of up to seven consecutive days.
+  struct Week: Equatable {
+    /// First and last day of the chunk (start of the day).
+    let start: Date
+    let end: Date
+    let pomodoros: Int
+    let focusSeconds: TimeInterval
+
+    var focusMinutes: Int { Int((focusSeconds / 60).rounded()) }
+  }
+
+  /// `days` (oldest first) in chunks of seven counted back from the last day, so
+  /// the last chunk is the latest seven days and the first may hold fewer.
+  static func weeks(_ days: [Day]) -> [Week] {
+    var result: [Week] = []
+    var end = days.count
+    while end > 0 {
+      let chunk = days[max(0, end - 7)..<end]
+      result.append(
+        Week(
+          start: chunk.first!.date, end: chunk.last!.date,
+          pomodoros: chunk.reduce(0) { $0 + $1.pomodoros },
+          focusSeconds: chunk.reduce(0) { $0 + $1.focusSeconds }))
+      end -= chunk.count
+    }
+    return result.reversed()
   }
 
   static func week(
@@ -387,7 +417,7 @@ extension SessionHistory {
   /// days carried from trimmed history when the streak runs back to them. With
   /// `skipWeekends` (weekends that missed the goal don't break the streak) the
   /// carry is ignored, because it was counted with every day able to break it;
-  /// the streak then reaches back at most over the kept 90 days.
+  /// the streak then reaches back at most over the kept history.
   func goalStreak(goal: Int, skipWeekends: Bool = false) -> Int {
     let today = CalendarDay(currentDate, in: calendar)
     if !skipWeekends, let carry = goalStreakCarry, carry.throughDay < today {
@@ -403,7 +433,7 @@ extension SessionHistory {
       goal: goal, skipWeekends: skipWeekends, calendar: calendar)
   }
 
-  /// The longest goal streak within the kept history (the last 90 days); trimmed
+  /// The longest goal streak within the kept history (`retentionDays`); trimmed
   /// days are not counted, since the carry keeps only the current streak.
   func longestGoalStreak(goal: Int, skipWeekends: Bool = false) -> Int {
     SessionStatistics.longestStreak(

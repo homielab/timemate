@@ -152,10 +152,10 @@
 			<string>%lld minutes</string>
 		</dict>
 	</dict>
-	<key>Best: %lld days in the last 90 days</key>
+	<key>Best: %lld days in the last year</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>Best: %#@days@ in the last 90 days</string>
+		<string>Best: %#@days@ in the last year</string>
 		<key>days</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -231,6 +231,49 @@
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>Today: %1$#@pomodoros@ · %2$lld min</string>
+		<key>pomodoros</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pomodoro</string>
+			<key>other</key>
+			<string>%lld pomodoros</string>
+		</dict>
+	</dict>
+	<key>Last %1$lld days: %2$lld pomodoros · %3$lld min</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Last %1$lld days: %2$#@pomodoros@ · %3$lld min</string>
+		<key>pomodoros</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pomodoro</string>
+			<key>other</key>
+			<string>%lld pomodoros</string>
+		</dict>
+	</dict>
+	<key>%1$@ – %2$@: %3$lld pomodoros, %4$lld minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$@ – %2$@: %3$#@pomodoros@, %4$#@minutes@</string>
+		<key>minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld minute</string>
+			<key>other</key>
+			<string>%lld minutes</string>
+		</dict>
 		<key>pomodoros</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>

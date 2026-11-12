@@ -42,7 +42,7 @@ final class SessionHistory: ObservableObject {
     var focusMinutes: Int { Int((focusSeconds / 60).rounded()) }
   }
 
-  static let retentionDays = 90
+  static let retentionDays = 365
 
   @Published private(set) var records: [Record] = []
   /// The goal streak of the days trimmed from `records`; saved next to the

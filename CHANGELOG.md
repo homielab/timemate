@@ -4,6 +4,14 @@ All notable changes to TimeMate are documented here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+### Added
+
+- Statistics can show the last 90 days or the whole year, with a bar per week.
+
+### Changed
+
+- Session history is now kept for a year instead of 90 days.
+
 ### Fixed
 
 - With Increase Contrast on, the running timer icon in the menu bar stays crisp and readable, no coloured pill.
