@@ -4,6 +4,8 @@ All notable changes to TimeMate are documented here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [3.11] - 2026-11-15
+
 ### Added
 
 - An optional heads-up 1, 2 or 5 minutes before a focus session ends, so you can reach a good stopping point.

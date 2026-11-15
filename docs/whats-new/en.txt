@@ -1,7 +1,10 @@
-TimeMate 3.10 fixes the menu bar icon, restarts, the break screen and the By hour statistics.
+TimeMate 3.11 gives you a heads-up before focus ends and a whole year of statistics.
+
+New
+• An optional heads-up 1, 2 or 5 minutes before a focus session ends, so you can reach a good stopping point.
+• Statistics can show the last 90 days or the whole year, with a bar per week.
+• Your session history is now kept for a year instead of 90 days.
 
 Fixes
-• Opening TimeMate again brings back its menu bar icon if you dragged it out. It can't hide forever.
-• Restarting to change the language or after Reset All Settings no longer records the session twice.
-• The break screen comes back when displays reconnect, and a break picked up after a restart keeps its skip delay.
-• Statistics By hour spreads a paused session over the hours it really ran.
+• With Increase Contrast on, the running timer in the menu bar stays crisp and readable.
+• Your goal streak no longer gains or loses a day when you travel. Jet lag is enough.
