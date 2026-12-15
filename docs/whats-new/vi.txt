@@ -1,10 +1,7 @@
-TimeMate 3.11 nhắc bạn trước khi hết phiên tập trung và cho xem thống kê cả năm.
+TimeMate 3.12 cho biểu tượng trên thanh menu hoà hợp với các biểu tượng khác.
 
 Mới
-• Có thể bật nhắc trước 1, 2 hoặc 5 phút khi phiên tập trung sắp hết, để kịp dừng ở chỗ hợp lý.
-• Thống kê xem được 90 ngày gần nhất hoặc cả năm, mỗi tuần một cột.
-• Lịch sử phiên giờ được giữ một năm thay vì 90 ngày.
+• Biểu tượng trên thanh menu có thể đơn sắc, cùng kiểu với các biểu tượng khác, thay vì nằm trên nền màu.
+• Hoặc ẩn đi khi phiên đang chạy, chỉ còn hiện giờ. Khi tạm dừng, biểu tượng tạm dừng vẫn hiện.
 
-Sửa lỗi
-• Khi bật Tăng độ tương phản, đồng hồ trên thanh menu vẫn rõ nét, dễ đọc.
-• Chuỗi ngày đạt mục tiêu không còn bị cộng hay trừ một ngày khi bạn đi khác múi giờ. Lệch múi giờ là đủ mệt rồi.
+Cả hai nằm trong Cài đặt → Giao diện → Biểu tượng trên thanh menu. Cảm ơn người dùng đã đề xuất trên GitHub.

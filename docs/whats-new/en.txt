@@ -1,10 +1,7 @@
-TimeMate 3.11 gives you a heads-up before focus ends and a whole year of statistics.
+TimeMate 3.12 lets the menu bar icon fit in with the rest of your menu bar.
 
 New
-• An optional heads-up 1, 2 or 5 minutes before a focus session ends, so you can reach a good stopping point.
-• Statistics can show the last 90 days or the whole year, with a bar per week.
-• Your session history is now kept for a year instead of 90 days.
+• The menu bar icon can be monochrome, matching your other menu bar icons, instead of sitting on a coloured pill.
+• Or hide it while a session runs, so only the time shows. The pause icon still appears when you pause.
 
-Fixes
-• With Increase Contrast on, the running timer in the menu bar stays crisp and readable.
-• Your goal streak no longer gains or loses a day when you travel. Jet lag is enough.
+Find both in Settings → Appearance → Menu bar icon. Thanks to the user who asked for it on GitHub.
