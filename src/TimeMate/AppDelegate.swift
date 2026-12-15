@@ -31,6 +31,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate,
   private var defaultsObserver: DefaultsObserver?
   let openSettingsRequests = PassthroughSubject<Void, Never>()
   private var menuBarStyle = MenuBarTimeStyle.minutesSeconds
+  private var menuBarIconStyle = MenuBarIconStyle.colored
 
   /// Explains why a global shortcut did nothing (see `HotKeyMessage`).
   private func showHotKeyMessage(_ message: String) {
@@ -43,6 +44,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate,
     SettingsKey.registerDefaults()
     MenuBarTimeStyle.migrate()
     menuBarStyle = MenuBarTimeStyle.current()
+    menuBarIconStyle = MenuBarIconStyle.current()
     setDockIcon(hidden: UserDefaults.standard.hideDockIcon)
     observeTimerForKeepAwake()
     setKeepAwake(enabled: UserDefaults.standard.keepAwake)
@@ -52,12 +54,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate,
     statusItemController = StatusItemController(
       timer: timer,
       menuBarStyle: menuBarStyle,
+      iconStyle: menuBarIconStyle,
       onTogglePopover: { [weak self] in self?.togglePopover() },
       onOpenSettings: { [weak self] in self?.openSettings() },
       onTickModeNeedsUpdate: { [weak self] in self?.updateTickMode() },
       isPopoverShown: { [weak self] in self?.popover.isShown ?? false },
       onClosePopover: { [weak self] in self?.popover.performClose(nil) }
     )
+    statusItemController.onWidthChange = { [weak self] in self?.repositionPopover() }
 
     setupPopover()
     checkInitialLaunchBehavior()
@@ -219,13 +223,33 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate,
   }
 
   func updateMenuBarStyle(_ style: MenuBarTimeStyle) {
+    updateMenuBar(style: style, iconStyle: menuBarIconStyle)
+  }
+
+  func updateMenuBarIconStyle(_ iconStyle: MenuBarIconStyle) {
+    updateMenuBar(style: menuBarStyle, iconStyle: iconStyle)
+  }
+
+  private func updateMenuBar(style: MenuBarTimeStyle, iconStyle: MenuBarIconStyle) {
     let wasShown = popover.isShown
     if wasShown { popover.performClose(nil) }
     menuBarStyle = style
-    statusItemController.layoutMenuBar(style: style)
+    menuBarIconStyle = iconStyle
+    statusItemController.layoutMenuBar(style: style, iconStyle: iconStyle)
     updateTickMode()
     if wasShown {
       DispatchQueue.main.async { self.togglePopover() }
+    }
+  }
+
+  /// Keeps an open popover under the item after the item changed width; the
+  /// status bar lays the item out on its next pass, so this waits for it.
+  private func repositionPopover() {
+    DispatchQueue.main.async { [weak self] in
+      guard let self, self.popover.isShown,
+        let button = self.statusItemController.statusButton
+      else { return }
+      self.popover.positioningRect = button.bounds
     }
   }
 

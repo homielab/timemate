@@ -31,6 +31,8 @@ enum SettingsKey {
   /// Old on/off switch; read once to migrate to `menuBarTimeStyle`, then left alone.
   static let hideMenuBarTime = "hideMenuBarTime"
   static let menuBarTimeStyle = "menuBarTimeStyle"
+  /// How the menu bar icon is drawn (`MenuBarIconStyle`); unset = colored.
+  static let menuBarIconStyle = "menuBarIconStyle"
   static let hideDockIcon = "hideDockIcon"
   static let keepAwake = "keepAwake"
   /// Pause a running focus session when the Mac sleeps or the screen locks (off by default).

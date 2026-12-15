@@ -5,10 +5,11 @@ import SwiftUI
 
 /// Layout and appearance decisions for the menu bar item.
 enum MenuBarLayout {
-  static func width(style: MenuBarTimeStyle) -> CGFloat {
+  /// Without the icon the item shrinks to the time alone.
+  static func width(style: MenuBarTimeStyle, showsIcon: Bool = true) -> CGFloat {
     switch style {
-    case .minutesSeconds: return 90
-    case .minutesOnly: return 64
+    case .minutesSeconds: return showsIcon ? 90 : 66
+    case .minutesOnly: return showsIcon ? 64 : 48
     case .iconOnly: return 24
     }
   }
@@ -40,21 +41,26 @@ enum MenuBarLayout {
   /// The fill behind the icon: the session colour while running, none otherwise.
   /// With Increase Contrast there is no fill: the icon is drawn in one colour,
   /// like a template image, because white on a coloured pill loses contrast.
+  /// A monochrome icon (`colored` false) never has a pill.
   static func pillFill(
-    state: PomodoroState, sessionType: SessionType, increaseContrast: Bool
+    state: PomodoroState, sessionType: SessionType, increaseContrast: Bool, colored: Bool = true
   ) -> Color? {
-    guard state == .active, !increaseContrast else { return nil }
+    guard state == .active, !increaseContrast, colored else { return nil }
     return accentColor(state: state, sessionType: sessionType)
   }
 
   /// With Increase Contrast a running session keeps its pill as an outline in
   /// the menu bar's text colour, so running still looks different from paused.
-  static func pillOutline(state: PomodoroState, increaseContrast: Bool) -> Color? {
-    state == .active && increaseContrast ? Color(nsColor: .headerTextColor) : nil
+  static func pillOutline(
+    state: PomodoroState, increaseContrast: Bool, colored: Bool = true
+  ) -> Color? {
+    state == .active && increaseContrast && colored ? Color(nsColor: .headerTextColor) : nil
   }
 
-  static func iconColor(state: PomodoroState, increaseContrast: Bool) -> Color {
-    state == .active && !increaseContrast ? .white : Color(nsColor: .headerTextColor)
+  static func iconColor(
+    state: PomodoroState, increaseContrast: Bool, colored: Bool = true
+  ) -> Color {
+    state == .active && !increaseContrast && colored ? .white : Color(nsColor: .headerTextColor)
   }
 
   /// The time text sits outside the accent pill (which only backs the icon), so it
@@ -78,6 +84,7 @@ struct MenuBarView: View {
   /// Not the timer itself: that would redraw the menu bar twice every tick.
   @ObservedObject var model: MenuBarModel
   let style: MenuBarTimeStyle
+  var iconStyle = MenuBarIconStyle.colored
 
   static func width(style: MenuBarTimeStyle) -> CGFloat {
     MenuBarLayout.width(style: style)
@@ -98,10 +105,13 @@ struct MenuBarView: View {
   var body: some View {
     // The status item button carries the VoiceOver label (time included), so
     // its drawing stays out of the accessibility tree.
+    let showsIcon = iconStyle.showsIcon(state: model.state, timeStyle: style)
     HStack(spacing: 4) {
-      MenuBarIcon(
-        state: model.state, sessionType: model.currentSessionType,
-        increaseContrast: increaseContrast)
+      if showsIcon {
+        MenuBarIcon(
+          state: model.state, sessionType: model.currentSessionType,
+          increaseContrast: increaseContrast, colored: iconStyle.isColored)
+      }
 
       if style.showsTime {
         Text(style.text(seconds: model.timeRemaining))
@@ -110,7 +120,8 @@ struct MenuBarView: View {
       }
     }
     .frame(
-      width: MenuBarLayout.width(style: style), height: NSStatusBar.system.thickness,
+      width: MenuBarLayout.width(style: style, showsIcon: showsIcon),
+      height: NSStatusBar.system.thickness,
       alignment: .center
     )
     .accessibilityHidden(true)
@@ -122,6 +133,7 @@ struct MenuBarIcon: View {
   let state: PomodoroState
   let sessionType: SessionType
   let increaseContrast: Bool
+  var colored = true
 
   var body: some View {
     Image(systemName: MenuBarLayout.iconName(state: state, sessionType: sessionType))
@@ -131,15 +143,19 @@ struct MenuBarIcon: View {
         RoundedRectangle(cornerRadius: 4)
           .fill(
             MenuBarLayout.pillFill(
-              state: state, sessionType: sessionType, increaseContrast: increaseContrast)
+              state: state, sessionType: sessionType, increaseContrast: increaseContrast,
+              colored: colored)
               ?? .clear)
       )
       .overlay(
         RoundedRectangle(cornerRadius: 4)
           .strokeBorder(
-            MenuBarLayout.pillOutline(state: state, increaseContrast: increaseContrast)
+            MenuBarLayout.pillOutline(
+              state: state, increaseContrast: increaseContrast, colored: colored)
               ?? .clear, lineWidth: 1)
       )
-      .foregroundColor(MenuBarLayout.iconColor(state: state, increaseContrast: increaseContrast))
+      .foregroundColor(
+        MenuBarLayout.iconColor(
+          state: state, increaseContrast: increaseContrast, colored: colored))
   }
 }

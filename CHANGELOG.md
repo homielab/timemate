@@ -4,6 +4,10 @@ All notable changes to TimeMate are documented here. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+### Added
+
+- Menu bar icon can be monochrome, matching other menu bar icons, or hidden while a session runs so only the time shows.
+
 ## [3.11] - 2026-11-15
 
 ### Added

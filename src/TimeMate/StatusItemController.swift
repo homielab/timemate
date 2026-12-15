@@ -14,6 +14,9 @@ final class StatusItemController: NSObject {
   let statusItem: NSStatusItem
   private let menuBarHostingView: PassThroughHostingView
   private var accessibilityLabelUpdates: AnyCancellable?
+  private var widthUpdates: AnyCancellable?
+  private var timeStyle: MenuBarTimeStyle
+  private var iconStyle: MenuBarIconStyle
   private var voiceOverObservation: NSKeyValueObservation?
   private var toolTipTag: NSView.ToolTipTag?
   private(set) var isVoiceOverRunning = false
@@ -23,10 +26,14 @@ final class StatusItemController: NSObject {
   var onTickModeNeedsUpdate: (() -> Void)?
   var isPopoverShown: (() -> Bool)?
   var onClosePopover: (() -> Void)?
+  /// Called after the item changed width while the timer runs, so an open
+  /// popover can follow it.
+  var onWidthChange: (() -> Void)?
 
   init(
     timer: PomodoroTimer,
     menuBarStyle: MenuBarTimeStyle,
+    iconStyle: MenuBarIconStyle = .colored,
     statusItem: NSStatusItem? = nil,
     onTogglePopover: (() -> Void)? = nil,
     onOpenSettings: (() -> Void)? = nil,
@@ -36,6 +43,8 @@ final class StatusItemController: NSObject {
   ) {
     self.timer = timer
     self.menuBarModel = MenuBarModel(timer: timer)
+    self.timeStyle = menuBarStyle
+    self.iconStyle = iconStyle
     let item =
       statusItem
       ?? NSStatusBar.system.statusItem(withLength: MenuBarLayout.width(style: menuBarStyle))
@@ -54,7 +63,10 @@ final class StatusItemController: NSObject {
       }
     }
     item.button?.addSubview(menuBarHostingView)
-    layoutMenuBar(style: menuBarStyle)
+    layoutMenuBar(style: menuBarStyle, iconStyle: iconStyle)
+    // A hidden-while-running icon comes and goes with the state, and the width with it.
+    widthUpdates = menuBarModel.$state.removeDuplicates().dropFirst()
+      .sink { [weak self] state in self?.resize(state: state) }
     item.button?.target = self
     item.button?.action = #selector(statusItemClicked)
     item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -71,10 +83,28 @@ final class StatusItemController: NSObject {
   }
 
   /// Sizes the status item and updates the menu bar view in place.
-  func layoutMenuBar(style: MenuBarTimeStyle) {
-    let width = MenuBarLayout.width(style: style)
+  func layoutMenuBar(style: MenuBarTimeStyle, iconStyle: MenuBarIconStyle) {
+    timeStyle = style
+    self.iconStyle = iconStyle
+    menuBarHostingView.rootView = AnyView(
+      MenuBarView(model: menuBarModel, style: style, iconStyle: iconStyle))
+    setWidth(currentWidth(state: menuBarModel.state))
+  }
+
+  func currentWidth(state: PomodoroState) -> CGFloat {
+    MenuBarLayout.width(
+      style: timeStyle, showsIcon: iconStyle.showsIcon(state: state, timeStyle: timeStyle))
+  }
+
+  private func resize(state: PomodoroState) {
+    let width = currentWidth(state: state)
+    guard width != statusItem.length else { return }
+    setWidth(width)
+    onWidthChange?()
+  }
+
+  private func setWidth(_ width: CGFloat) {
     statusItem.length = width
-    menuBarHostingView.rootView = AnyView(MenuBarView(model: menuBarModel, style: style))
     menuBarHostingView.frame = NSRect(
       x: 0, y: 0, width: width, height: NSStatusBar.system.thickness)
     updateToolTip(width: width)

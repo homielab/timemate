@@ -45,6 +45,10 @@
 "Minutes and seconds" = "Minutes and seconds";
 "Minutes only" = "Minutes only";
 "Icon only" = "Icon only";
+"Menu bar icon" = "Menu bar icon";
+"Colored" = "Colored";
+"Monochrome" = "Monochrome";
+"Hidden while running" = "Hidden while running";
 "Keep window on top" = "Keep window visible on top";
 "Keep Mac awake" = "Keep Mac awake";
 "Alarm Sound" = "Alarm Sound";

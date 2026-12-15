@@ -17,6 +17,51 @@ final class MenuBarLayoutTests: XCTestCase {
     XCTAssertLessThan(MenuBarLayout.width(style: .minutesOnly), 90)
   }
 
+  func testWidthWithoutTheIconIsNarrowerButIconOnlyKeepsIt() {
+    XCTAssertLessThan(
+      MenuBarLayout.width(style: .minutesSeconds, showsIcon: false),
+      MenuBarLayout.width(style: .minutesSeconds))
+    XCTAssertLessThan(
+      MenuBarLayout.width(style: .minutesOnly, showsIcon: false),
+      MenuBarLayout.width(style: .minutesOnly))
+    XCTAssertEqual(MenuBarLayout.width(style: .iconOnly, showsIcon: false), 24)
+  }
+
+  func testIconIsHiddenOnlyWhileRunningWithTheTimeShown() {
+    for state in [PomodoroState.idle, .paused, .active] {
+      for time in MenuBarTimeStyle.allCases {
+        XCTAssertTrue(MenuBarIconStyle.colored.showsIcon(state: state, timeStyle: time))
+        XCTAssertTrue(MenuBarIconStyle.monochrome.showsIcon(state: state, timeStyle: time))
+        XCTAssertEqual(
+          MenuBarIconStyle.hiddenWhileRunning.showsIcon(state: state, timeStyle: time),
+          !(state == .active && time.showsTime))
+      }
+    }
+  }
+
+  func testIconStyleDefaultsToColored() {
+    XCTAssertEqual(MenuBarIconStyle.resolved(stored: nil), .colored)
+    XCTAssertEqual(MenuBarIconStyle.resolved(stored: "bogus"), .colored)
+    XCTAssertEqual(MenuBarIconStyle.resolved(stored: "monochrome"), .monochrome)
+    XCTAssertEqual(
+      MenuBarIconStyle.resolved(stored: "hiddenWhileRunning"), .hiddenWhileRunning)
+  }
+
+  func testMonochromeIconHasNoPillAndUsesTheMenuBarTextColour() {
+    let text = Color(nsColor: .headerTextColor)
+    for state in [PomodoroState.active, .idle, .paused] {
+      for contrast in [false, true] {
+        XCTAssertNil(
+          MenuBarLayout.pillFill(
+            state: state, sessionType: .focus, increaseContrast: contrast, colored: false))
+        XCTAssertNil(
+          MenuBarLayout.pillOutline(state: state, increaseContrast: contrast, colored: false))
+        XCTAssertEqual(
+          MenuBarLayout.iconColor(state: state, increaseContrast: contrast, colored: false), text)
+      }
+    }
+  }
+
   func testIconNameForStates() {
     XCTAssertEqual(
       MenuBarLayout.iconName(state: .paused, sessionType: .focus), "pause.circle.fill")
@@ -97,6 +142,10 @@ final class MenuBarLayoutTests: XCTestCase {
     for type in [SessionType.focus, .shortBreak, .longBreak] {
       XCTAssertEqual(
         try colouredPixels(MenuBarIcon(state: .active, sessionType: type, increaseContrast: true)),
+        0)
+      XCTAssertEqual(
+        try colouredPixels(
+          MenuBarIcon(state: .active, sessionType: type, increaseContrast: false, colored: false)),
         0)
     }
   }

@@ -246,4 +246,29 @@ final class MenuBarModelTests: XCTestCase {
     XCTAssertTrue(running.hasPrefix("TimeMate, Focus, "), running)
     XCTAssertTrue(running.hasSuffix(" remaining"), running)
   }
+
+  func testHiddenWhileRunningIconShrinksTheItemOnlyWhileRunning() {
+    let statusItem = NSStatusBar.system.statusItem(withLength: 90)
+    defer { NSStatusBar.system.removeStatusItem(statusItem) }
+    var widthChanges = 0
+    let controller = StatusItemController(
+      timer: timer, menuBarStyle: .minutesSeconds, iconStyle: .hiddenWhileRunning,
+      statusItem: statusItem)
+    controller.onWidthChange = { widthChanges += 1 }
+    let full = MenuBarLayout.width(style: .minutesSeconds)
+    let timeOnly = MenuBarLayout.width(style: .minutesSeconds, showsIcon: false)
+    XCTAssertEqual(statusItem.length, full)
+
+    timer.startTimer()
+    XCTAssertEqual(statusItem.length, timeOnly)
+    timer.pauseTimer()
+    XCTAssertEqual(statusItem.length, full)
+    XCTAssertEqual(widthChanges, 2)
+
+    // Back to a coloured icon: full width also while running, no more changes.
+    controller.layoutMenuBar(style: .minutesSeconds, iconStyle: .colored)
+    timer.startTimer()
+    XCTAssertEqual(statusItem.length, full)
+    XCTAssertEqual(widthChanges, 2)
+  }
 }

@@ -10,6 +10,8 @@ struct AppearanceSection: View {
 
   @AppStorage(SettingsKey.menuBarTimeStyle) private var menuBarTimeStyle =
     MenuBarTimeStyle.minutesSeconds.rawValue
+  @AppStorage(SettingsKey.menuBarIconStyle) private var menuBarIconStyle =
+    MenuBarIconStyle.colored.rawValue
   @AppStorage(SettingsKey.alwaysVisible) private var alwaysVisible = false
 
   var body: some View {
@@ -29,6 +31,21 @@ struct AppearanceSection: View {
         .onChange(of: menuBarTimeStyle) { newValue in
           appDelegate.updateMenuBarStyle(
             MenuBarTimeStyle.resolved(stored: newValue, legacyHide: false))
+        }
+      }
+      HStack {
+        Text("Menu bar icon")
+        Spacer(minLength: 12)
+        Picker("", selection: $menuBarIconStyle) {
+          Text("Colored").tag(MenuBarIconStyle.colored.rawValue)
+          Text("Monochrome").tag(MenuBarIconStyle.monochrome.rawValue)
+          Text("Hidden while running").tag(MenuBarIconStyle.hiddenWhileRunning.rawValue)
+        }
+        .labelsHidden()
+        .accessibilityLabel(Text("Menu bar icon"))
+        .fixedSize()
+        .onChange(of: menuBarIconStyle) { newValue in
+          appDelegate.updateMenuBarIconStyle(MenuBarIconStyle.resolved(stored: newValue))
         }
       }
       SettingsToggleRow(titleKey: "Keep window on top", isOn: $alwaysVisible)

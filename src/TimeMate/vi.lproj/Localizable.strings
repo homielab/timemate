@@ -45,6 +45,10 @@
 "Minutes and seconds" = "Phút và giây";
 "Minutes only" = "Chỉ phút";
 "Icon only" = "Chỉ biểu tượng";
+"Menu bar icon" = "Biểu tượng trên thanh menu";
+"Colored" = "Có màu";
+"Monochrome" = "Đơn sắc";
+"Hidden while running" = "Ẩn khi đang chạy";
 "Keep window on top" = "Giữ cửa sổ luôn ở trên";
 "Keep Mac awake" = "Giữ Mac không ngủ";
 "Alarm Sound" = "Âm báo";
